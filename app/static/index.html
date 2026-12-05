@@ -57,6 +57,9 @@
   </header>
 
   <main class="dashboard-shell">
+    <!-- HIGH-CONTRAST BTP 15-MIN WARNING BANNER -->
+    <div id="compliance-alert-banner" class="compliance-alert-banner" role="alert" aria-live="assertive" hidden></div>
+
     <!-- SUSTAINABILITY KPI STRIP (4 CARDS) -->
     <section class="kpi-strip" aria-label="Live parking and sustainability metrics">
       <article class="kpi-card kpi-card--emerald">
@@ -198,19 +201,81 @@
         </div>
       </article>
 
-      <!-- Placeholder for Prompt 6 Active Compliance Timer & Privacy Trust Card -->
+      <!-- Active Compliance Timer & Shopkeeper Privacy Trust Card (Prompt 6) -->
       <article id="timer-card" class="panel-card">
         <header class="panel-header">
           <div class="panel-title-group">
             <h2 class="panel-title">Compliance Timer &amp; Edge Privacy</h2>
-            <p class="panel-subtitle">Automated BTP cutoff countdown &amp; DPDP edge verification</p>
+            <p class="panel-subtitle">SQLite-backed BTP cutoff countdown &amp; DPDP shopkeeper trust</p>
           </div>
-          <span class="parity-pill">Wave 2 Ready</span>
+          <span id="timer-status-pill" class="parity-pill">NO ACTIVE SESSION</span>
         </header>
-        <div class="panel-body placeholder-card-body">
-          <p class="placeholder-note">
-            Select a legal curbside slot to track cutoff alerts. Interactive &ldquo;I Parked Here&rdquo; countdown timer and Shopkeeper Privacy Trust telemetry plug into <code>#timer-card</code> in Wave 2 (Prompt 6).
-          </p>
+        <div class="panel-body timer-card-body">
+          <div id="compliance-timer-panel" class="compliance-timer-panel">
+            <div id="timer-empty-state" class="timer-empty-state">
+              <p class="timer-empty-title">No active parking timer running</p>
+              <p class="timer-empty-sub">
+                Click &ldquo;I Parked Here &mdash; Start Compliance Timer&rdquo; in the BTP card or any map slot popup to start a live SQLite countdown.
+              </p>
+            </div>
+
+            <div id="timer-active-state" class="timer-active-state" hidden>
+              <div class="timer-active-top">
+                <div class="timer-slot-meta">
+                  <span id="timer-slot-badge" class="timer-slot-badge">--</span>
+                  <span id="timer-zone-label" class="timer-zone-label">--</span>
+                </div>
+                <span id="timer-warning-badge" class="timer-warning-badge timer-warning-badge--safe">SAFE</span>
+              </div>
+
+              <div class="timer-countdown-row">
+                <div class="timer-countdown-block">
+                  <span class="timer-countdown-label">Time Remaining to BTP Cutoff</span>
+                  <div id="timer-countdown-clock" class="timer-countdown-clock">--:--:--</div>
+                </div>
+                <div class="timer-cutoff-block">
+                  <span class="timer-countdown-label">Cutoff (IST)</span>
+                  <div id="timer-cutoff-label" class="timer-cutoff-label">--</div>
+                </div>
+              </div>
+
+              <p id="timer-rule-note" class="timer-rule-note">--</p>
+
+              <div class="timer-actions-row">
+                <button type="button" id="timer-left-btn" class="timer-left-btn">
+                  I Left &mdash; End Timer
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <section id="privacy-trust-card" class="privacy-trust-card" aria-label="Shopkeeper Privacy Trust Telemetry">
+            <header class="privacy-trust-header">
+              <div class="privacy-trust-title-wrap">
+                <h3 class="privacy-trust-title">Shopkeeper Privacy Trust</h3>
+                <span class="privacy-trust-sub">Live DPDP edge verification (<code>/api/vision/status</code>)</span>
+              </div>
+              <span id="privacy-trust-badge" class="vision-telemetry-pill">DPDP VERIFIED</span>
+            </header>
+            <div class="privacy-trust-grid">
+              <div class="privacy-metric">
+                <span class="privacy-metric-label">Sampling</span>
+                <strong id="privacy-val-sampling" class="privacy-metric-value">1 frame / 15s</strong>
+              </div>
+              <div class="privacy-metric">
+                <span class="privacy-metric-label">Disk Storage</span>
+                <strong id="privacy-val-disk" class="privacy-metric-value">0 bytes</strong>
+              </div>
+              <div class="privacy-metric">
+                <span class="privacy-metric-label">DVR Archive Access</span>
+                <strong id="privacy-val-dvr" class="privacy-metric-value">Disabled</strong>
+              </div>
+              <div class="privacy-metric">
+                <span class="privacy-metric-label">Outbound Payload</span>
+                <strong id="privacy-val-payload" class="privacy-metric-value">~200B JSON</strong>
+              </div>
+            </div>
+          </section>
         </div>
       </article>
     </section>
@@ -221,9 +286,11 @@
   </main>
 
   <div id="garage-modal-slot" class="extension-slot"></div>
+  <div id="compliance-toast-slot" class="compliance-toast-slot" aria-live="polite"></div>
 
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script type="module" src="/js/map.js"></script>
   <script type="module" src="/js/garage.js"></script>
+  <script type="module" src="/js/demo_controls.js"></script>
 </body>
 </html>

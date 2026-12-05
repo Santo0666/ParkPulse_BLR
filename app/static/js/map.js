@@ -481,6 +481,10 @@ async function refreshVisionTelemetry() {
       const liveText = status.has_live_frame ? "LIVE STREAM" : "STANDBY";
       panelPill.textContent = `${intervalLabel} Sample · ${diskBytes}B Disk · ${liveText}`;
     }
+
+    document.dispatchEvent(
+      new CustomEvent("parkpulse:vision-status", { detail: status })
+    );
   } catch {
     // Keep existing privacy badge text if telemetry endpoint is temporarily unreachable.
   }
@@ -688,6 +692,13 @@ window.ParkPulseState = state;
 window.ParkPulseApp = {
   getState: () => state,
   setZone,
+  setSide: async (newSide) => {
+    if (newSide !== "left" && newSide !== "right") {
+      return;
+    }
+    state.side = newSide;
+    await refreshCompliance(state);
+  },
   setVehicleType,
   refreshSearch,
   refreshMetrics: refreshZoneMetrics,
@@ -698,6 +709,11 @@ window.ParkPulseApp = {
     state.simDate = simDate;
     state.simTime = simTime;
     await Promise.all([refreshSearch(), refreshCompliance(state)]);
+    document.dispatchEvent(
+      new CustomEvent("parkpulse:sim-clock-change", {
+        detail: { simDate, simTime },
+      })
+    );
   },
 };
 

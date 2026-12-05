@@ -197,3 +197,24 @@ Server runs at `http://127.0.0.1:8000` (Swagger docs at `/docs`).
 - All Wave 1 endpoints and UI remain intact.
 - `X-ParkPulse-Privacy: Edge-Only-15s-Zero-Frames-Stored`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY` are now present on all HTTP responses.
 - `GET /api/analytics?zone_id=` returns `{"zone_id", "recent_events": [...], "zone_breakdown": [...]}`.
+
+---
+
+## Prompt 6 — Member 2 (`m2-p2-timer-demo-bar`) — COMPLETED
+
+### Files Created / Updated
+- `app/static/js/compliance.js` — Implemented interactive **"I Parked Here — Start Compliance Timer"** buttons in `#btp-park-btn-slot` and inside every Leaflet slot popup (`parkpulse:popup-created`), SQLite-backed session creation (`POST /api/compliance/park`), session restore (`GET /api/compliance/sessions`), 1-second live countdown in `#timer-card`, **"I Left — End Timer"** cleanup (`DELETE /api/compliance/sessions/{id}`), high-contrast Amber/Red `#compliance-alert-banner` + Browser Notification with toast fallback (`#compliance-toast-slot`) when `minutes_remaining <= 15`, and live **Shopkeeper Privacy Trust** card wired to `GET /api/vision/status` (`Sampling: 1 frame / 15s`, `Disk Storage: 0 bytes`, `DVR Archive Access: Disabled`, `Outbound Payload: ~200B JSON`).
+- `app/static/js/demo_controls.js` — Created the collapsible **Judge Demo Control Bar** in `#demo-controls-slot` with: `Odd Date (Dec 5)`, `Even Date (Dec 6)`, `Simulate 5:50 PM (Caution)`, `Simulate 6:05 PM (No Parking)`, `Reset to Live IST`, `Trigger 15-Min Warning Alert`, and `Flip Slot IND12-S1 Manually` (calls `POST /api/slots/update` to prove live WebSocket + radius re-search on stage).
+- `app/static/js/map.js` — Exposed `setSide` on `window.ParkPulseApp`, dispatched `parkpulse:vision-status` from `refreshVisionTelemetry()`, and dispatched `parkpulse:sim-clock-change` from `setSimClock()`.
+- `app/static/index.html` — Added `#compliance-alert-banner`, `#compliance-toast-slot`, replaced `#timer-card` Wave 2 placeholder with the active compliance timer + Shopkeeper Privacy Trust card markup, and loaded `/js/demo_controls.js`.
+- `app/static/css/styles.css` — Added styles for `#compliance-alert-banner`, `.btp-park-btn`, `.pp-popup-park-btn`, `#timer-card`, `#privacy-trust-card`, `#demo-controls-card`, and `#compliance-toast-slot`.
+
+### Browser Verification Summary
+- Verified end-to-end on `http://127.0.0.1:8000/` with `0` console errors and `0` failed network requests (`>= 400`):
+  - Privacy Trust Card renders `1 frame / 15s`, `0 bytes`, `Disabled`, `~200B JSON` (`DPDP VERIFIED`).
+  - Judge Demo Control Bar collapses/expands cleanly; Odd/Even date buttons, 5:50 PM Caution, 6:05 PM No Parking, Reset to Live IST, Trigger 15-Min Warning Alert, and Flip Slot `IND12-S1` Manually all worked in 1 click.
+  - "I Parked Here" from both `#btp-card` and Leaflet slot popup started SQLite-backed countdowns (`00:09:59 -> 00:09:57` live tick verified) and "I Left" ended sessions cleanly.
+
+### Handoff Notes for Prompt 7 (`m3-p2-tabletop-offline`)
+- `#map-mode-slot`, `#parking-map`, `#map-fallback`, and `parkpulse:tile-error` remain untouched and ready for the Offline Schematic Mode toggle.
+- `window.ParkPulseApp` now exposes `getState`, `setZone`, `setSide`, `setVehicleType`, `refreshSearch`, `refreshMetrics`, `refreshCompliance`, `renderSlotsOnMap`, `renderSlotPills`, and `setSimClock`.
