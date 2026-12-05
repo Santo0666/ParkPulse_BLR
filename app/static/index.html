@@ -3,20 +3,226 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ParkPulse BLR — Core Backend Online</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0F172A; color: #F8FAFC; display: grid; place-items: center; min-height: 100vh; margin: 0; }
-    .card { background: #1E293B; border: 1px solid #334155; border-radius: 12px; padding: 2rem; max-width: 520px; }
-    a { color: #38BDF8; }
-  </style>
+  <title>ParkPulse BLR — Privacy-First Curbside Parking &amp; BTP Compliance</title>
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-  <div class="card">
-    <h1>ParkPulse BLR</h1>
-    <p>Core FastAPI + SQLite WAL backend is running (Prompt 1 of 8).</p>
-    <p>
-      Explore <a href="/docs">/docs</a> or check <a href="/api/health">/api/health</a>.
-    </p>
-  </div>
+  <!-- TOP HEADER BAR -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">PP</div>
+        <div class="brand-text">
+          <h1 class="brand-title">ParkPulse BLR</h1>
+          <span class="brand-subtitle">Fixed-CCTV Curbside Parking &amp; BTP Compliance</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="control-block">
+          <label class="control-label" for="zone-select">Destination</label>
+          <select id="zone-select" class="zone-select" aria-label="Select Bengaluru destination">
+            <option value="indiranagar-12th-main">Indiranagar 12th Main</option>
+            <option value="indiranagar-100ft">Indiranagar 100ft Rd</option>
+            <option value="koramangala-80ft">Koramangala 80ft Rd</option>
+          </select>
+        </div>
+
+        <div class="control-block">
+          <span class="control-label">Vehicle</span>
+          <div id="vehicle-selector" class="vehicle-selector" role="group" aria-label="1-tap vehicle selector">
+            <button type="button" class="vehicle-btn" data-vehicle="bike" aria-pressed="false">Bike</button>
+            <button type="button" class="vehicle-btn" data-vehicle="sports_bike" aria-pressed="false">Sports Bike</button>
+            <button type="button" class="vehicle-btn is-active" data-vehicle="compact_car" aria-pressed="true">Compact Car</button>
+            <button type="button" class="vehicle-btn" data-vehicle="suv" aria-pressed="false">SUV</button>
+          </div>
+        </div>
+
+        <div class="topbar-meta">
+          <span id="garage-quick-switch" class="extension-slot"></span>
+          <button type="button" id="garage-btn" class="garage-btn" title="Save multiple vehicles (Optional)">
+            My Garage (Optional)
+          </button>
+          <span id="ws-status-pill" class="status-pill ws-pill-reconnecting" role="status" aria-live="polite">
+            <span class="status-pill-dot" aria-hidden="true"></span>
+            <span id="ws-status-text">RECONNECTING</span>
+          </span>
+          <span id="privacy-badge" class="privacy-badge">
+            15s Edge Sample · 0 Frames Stored
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-shell">
+    <!-- SUSTAINABILITY KPI STRIP (4 CARDS) -->
+    <section class="kpi-strip" aria-label="Live parking and sustainability metrics">
+      <article class="kpi-card kpi-card--emerald">
+        <div class="kpi-label">Free Slots Now</div>
+        <div id="kpi-free-slots" class="kpi-value">--</div>
+        <div id="kpi-free-sub" class="kpi-sub">Loading zone availability...</div>
+      </article>
+
+      <article class="kpi-card kpi-card--blue">
+        <div class="kpi-label">Active Search Radius</div>
+        <div id="kpi-search-radius" class="kpi-value">50m</div>
+        <div id="kpi-radius-sub" class="kpi-sub">Progressive 50m → 100m → +50m</div>
+      </article>
+
+      <article class="kpi-card kpi-card--amber">
+        <div class="kpi-label">Est. Cruising Mins Saved</div>
+        <div id="kpi-cruising-mins" class="kpi-value">--</div>
+        <div id="kpi-cruising-sub" class="kpi-sub">Live zone flips + open bays</div>
+      </article>
+
+      <article class="kpi-card kpi-card--emerald">
+        <div class="kpi-label">Est. CO2 Avoided (kg)</div>
+        <div id="kpi-co2-saved" class="kpi-value">--</div>
+        <div id="kpi-co2-sub" class="kpi-sub">Idling fuel &amp; emissions cut</div>
+      </article>
+    </section>
+
+    <!-- SPLIT-SCREEN HERO -->
+    <section class="hero-grid" aria-label="Live CCTV feed and Bengaluru parking map">
+      <!-- LEFT CARD: LIVE FIXED-CCTV VISION FEED + 6 SLOT STATUS PILLS -->
+      <article id="cctv-card" class="panel-card">
+        <header class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">Live Fixed-CCTV Vision Feed</h2>
+            <p class="panel-subtitle">Shopkeeper edge camera · RAM-only MJPEG · Zero DVR archive access</p>
+          </div>
+          <span id="vision-telemetry-pill" class="vision-telemetry-pill">15s Sample · 0B Disk</span>
+        </header>
+
+        <div class="panel-body">
+          <div class="cctv-frame-wrap">
+            <img
+              id="cctv-feed"
+              class="cctv-feed-img"
+              src="/api/vision/feed"
+              alt="Live fixed shopfront CCTV parking feed (RAM-only buffer)"
+            />
+          </div>
+          <div id="cctv-overlay-tag" class="cctv-overlay-tag">
+            EDGE-ONLY · 0 FRAMES STORED · DVR ARCHIVE: OFF
+          </div>
+
+          <div class="slot-pills-header">
+            <span id="slot-pills-title" class="slot-pills-heading">Live Slot Telemetry (6 Bays)</span>
+            <span id="slot-pills-zone-tag" class="parity-pill">Indiranagar 12th Main</span>
+          </div>
+
+          <div id="slot-pills-grid" class="slot-pills-grid" aria-live="polite"></div>
+        </div>
+      </article>
+
+      <!-- RIGHT CARD: LIVE BENGALURU PARKING MAP -->
+      <article id="map-card" class="panel-card">
+        <header class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">Live Bengaluru Parking Map</h2>
+            <p class="panel-subtitle">Vehicle-fit filter + progressive Haversine radius search</p>
+          </div>
+          <div id="map-mode-slot" class="extension-slot"></div>
+          <div class="map-legend" aria-label="Map slot color legend">
+            <span class="legend-item"><span class="legend-swatch swatch-emerald"></span>Free &amp; Fits</span>
+            <span class="legend-item"><span class="legend-swatch swatch-red"></span>Occupied</span>
+            <span class="legend-item"><span class="legend-swatch swatch-gray"></span>Too Small</span>
+            <span class="legend-item"><span class="legend-swatch swatch-blue"></span>Radius</span>
+          </div>
+        </header>
+
+        <div class="panel-body">
+          <div class="map-wrapper">
+            <div id="parking-map" class="parking-map" aria-label="Interactive Bengaluru curbside parking map"></div>
+            <div id="map-fallback" class="map-fallback" hidden>
+              <strong>Map Library Unavailable Offline</strong>
+              <span id="map-fallback-text">Slot status pills and BTP compliance remain live via WebSocket.</span>
+            </div>
+          </div>
+
+          <div class="search-feedback-bar" aria-live="polite">
+            <div id="search-summary-text" class="search-summary-text">
+              Evaluating vehicle-fit radius search...
+            </div>
+            <div id="partner-shops-bar" class="partner-shops-bar"></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- LOWER ROW: BTP RULE CHECKER + PROMPT 6 TIMER PLACEHOLDER -->
+    <section class="lower-grid" aria-label="BTP compliance and parking timer">
+      <article id="btp-card" class="panel-card">
+        <header class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">BTP Curbside Rule Checker</h2>
+            <p class="panel-subtitle">IST odd/even day parity &amp; peak-hour no-parking enforcement</p>
+          </div>
+          <span id="btp-zone-name" class="parity-pill">--</span>
+        </header>
+
+        <div class="panel-body">
+          <div class="btp-controls-row">
+            <div id="side-toggle" class="side-toggle" role="group" aria-label="Select road side">
+              <button type="button" class="side-btn is-active" data-side="left" aria-pressed="true">Left Side</button>
+              <button type="button" class="side-btn" data-side="right" aria-pressed="false">Right Side</button>
+            </div>
+            <span id="btp-parity-pill" class="parity-pill">Date Parity: --</span>
+          </div>
+
+          <div id="btp-verdict-box" class="btp-verdict-box verdict-safe" role="status" aria-live="polite">
+            <div id="btp-verdict-badge" class="btp-verdict-badge">CHECKING...</div>
+            <p id="btp-rule-summary" class="btp-rule-summary">Fetching live BTP rules...</p>
+          </div>
+
+          <div class="btp-meta-grid">
+            <div class="btp-meta-item">
+              <div class="btp-meta-label">Next Cutoff (IST)</div>
+              <div id="btp-cutoff-time" class="btp-meta-value">--</div>
+            </div>
+            <div class="btp-meta-item">
+              <div class="btp-meta-label">Minutes Remaining</div>
+              <div id="btp-mins-remaining" class="btp-meta-value">--</div>
+            </div>
+            <div class="btp-meta-item">
+              <div class="btp-meta-label">Evaluated At (IST)</div>
+              <div id="btp-evaluated-at" class="btp-meta-value">--</div>
+            </div>
+          </div>
+
+          <!-- Placeholder for Prompt 6 "I Parked Here — Start Compliance Timer" button -->
+          <div id="btp-park-btn-slot" class="extension-slot"></div>
+        </div>
+      </article>
+
+      <!-- Placeholder for Prompt 6 Active Compliance Timer & Privacy Trust Card -->
+      <article id="timer-card" class="panel-card">
+        <header class="panel-header">
+          <div class="panel-title-group">
+            <h2 class="panel-title">Compliance Timer &amp; Edge Privacy</h2>
+            <p class="panel-subtitle">Automated BTP cutoff countdown &amp; DPDP edge verification</p>
+          </div>
+          <span class="parity-pill">Wave 2 Ready</span>
+        </header>
+        <div class="panel-body placeholder-card-body">
+          <p class="placeholder-note">
+            Select a legal curbside slot to track cutoff alerts. Interactive &ldquo;I Parked Here&rdquo; countdown timer and Shopkeeper Privacy Trust telemetry plug into <code>#timer-card</code> in Wave 2 (Prompt 6).
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Reserved extension slots for Wave 2 (Prompt 5 & Prompt 6) -->
+    <section id="demo-controls-slot" class="extension-slot" aria-label="Judge Demo Control Bar"></section>
+    <section id="telemetry-slot" class="extension-slot" aria-label="Live Telemetry Log"></section>
+  </main>
+
+  <div id="garage-modal-slot" class="extension-slot"></div>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/js/map.js"></script>
 </body>
 </html>

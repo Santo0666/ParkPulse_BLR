@@ -141,3 +141,40 @@ Server runs at `http://127.0.0.1:8000` (Swagger docs at `/docs`).
 3. **Vision Unit Tests (for Prompt 8)**:
    - `compute_slot_overlap(box_xyxy, polygon_px, frame_shape)` returns `(overlap_ratio: float, centroid_inside: bool)`.
    - `SlotStabilityBuffer(required_streak=3).update(slot_id, observed_status)` returns `(confirmed_status: str, did_flip: bool)`.
+
+---
+
+## Prompt 4 — Member 4 (`m4-p1-splitscreen-ui`) — COMPLETED
+
+> **WAVE 1 (ROUND 2 MVP) COMPLETE** — End-to-end backend, BTP compliance engine, progressive vehicle-fit radius search, RAM-only fixed-CCTV vision pipeline, and projector-ready Split-Screen Dashboard are live and verified together.
+
+### Files Created / Updated
+- `app/static/css/styles.css` — Offline-safe civic-tech design system using pure CSS custom properties (`--navy`, `--slate`, `--bg`, `--card`, `--emerald`, `--amber`, `--red`, `--blue`, `--ink`, `--muted`), zero external CSS CDNs, and responsive 2-column split-screen layout (`1280px+` projector -> `375px` single-column mobile).
+- `app/static/index.html` — Split-screen dashboard with Top Header Bar (destination selector, 1-tap vehicle selector, `#garage-btn`, `LIVE`/`RECONNECTING` WebSocket pill, Edge Privacy badge), 4 Sustainability KPI cards, Left CCTV Feed + 6 Slot Status Pills, Right Leaflet Map + Partner Shop strip, and Lower Row BTP Rule Checker + Wave 2 extension slots.
+- `app/static/vendor/leaflet/leaflet.css` & `app/static/vendor/leaflet/leaflet.js` — Local Leaflet `1.9.4` assets so the map shell initializes offline with zero external CDN dependencies.
+- `app/static/js/api.js` — Fetch wrappers for `/api/zones`, `/api/slots`, `/api/slots/search`, `/api/metrics`, `/api/compliance/check`, and `/api/vision/status`.
+- `app/static/js/ws.js` — Auto-reconnecting `WS /ws/slots` client with exponential backoff updating live slot states, KPIs, and `#ws-status-pill`.
+- `app/static/js/map.js` — Leaflet marker rendering (`Emerald` = Free & fits, `Red` = Occupied, `Gray` = Too small), non-interactive translucent progressive search radius circle (`50m` / `100m` / `+50m`), safe DOM-built popups (`textContent` only, zero `innerHTML`) showing **"Partner Shop · Live Parking Nearby"**, and dashboard state coordinator (`window.ParkPulseState` / `window.ParkPulseApp`).
+- `app/static/js/compliance.js` — Fetches `/api/compliance/check` on destination zone or road-side toggle (`Left Side` / `Right Side`) and updates BTP verdict badges safely via `textContent`.
+
+### Exact DOM IDs & Hooks for Wave 2 (Prompts 5, 6 & 7)
+1. **Prompt 5 (`m1-p2-hardening-analytics` — Garage Modal & Telemetry Log)**:
+   - `#garage-btn` — Header `"My Garage (Optional)"` button; clicking dispatches `parkpulse:open-garage` on `document`.
+   - `#garage-quick-switch` — Reserved inline header slot next to `#garage-btn` for the saved-vehicles quick-switch dropdown.
+   - `#garage-modal-slot` — Reserved root container at bottom of `<body>` for the `"My Garage"` modal.
+   - `#telemetry-slot` — Reserved full-width section below `#demo-controls-slot` for the compact **"Live Telemetry Log"** card (`GET /api/analytics`).
+   - Listen to `document.addEventListener("parkpulse:slot-update", (e) => ...)` to refresh telemetry live without polling.
+2. **Prompt 6 (`m2-p2-timer-demo-bar` — Timer, Privacy Card & Judge Demo Bar)**:
+   - `#btp-park-btn-slot` — Reserved slot inside `#btp-card` for the **"I Parked Here — Start Compliance Timer"** button.
+   - `#timer-card` — Reserved right-column lower-row card for the active 1-second SQLite-backed compliance countdown timer (`"I Left"` button) and **Shopkeeper Privacy Trust Card** (`GET /api/vision/status`).
+   - `#demo-controls-slot` — Reserved full-width section below `.lower-grid` for the collapsible **Judge Demo Control Bar**.
+   - **Leaflet Popup Hook**: `map.js` dispatches `parkpulse:popup-created` on `document` with `detail: { element, slot }` where `element` is `.pp-popup-actions` (`data-slot-id`, `data-zone-id`, `data-side`) so Prompt 6 can append **"I Parked Here"** inside every slot popup safely.
+   - **Shared App Helpers (`window.ParkPulseApp`)**:
+     - `window.ParkPulseApp.getState()` -> `{ zoneId, vehicleType, side, simDate, simTime, zones, slotsById, lastSearch, lastMetrics }`
+     - `window.ParkPulseApp.setVehicleType(vehicleType)` -> updates 1-tap filter, markers, pills, and `/api/slots/search`
+     - `window.ParkPulseApp.setZone(zoneId)` -> switches zone, pans map, refreshes search, metrics & compliance
+     - `window.ParkPulseApp.setSimClock(simDate, simTime)` -> sets/clears judge simulation date/time and refreshes `/api/slots/search` + `/api/compliance/check`
+3. **Prompt 7 (`m3-p2-tabletop-offline` — Offline Schematic Mode)**:
+   - `#map-mode-slot` — Reserved slot in `#map-card` header for the **"Offline Schematic Mode"** toggle button.
+   - `#parking-map` & `#map-fallback` — Map container and fallback container inside `.map-wrapper`.
+   - `map.js` dispatches `parkpulse:tile-error` on `document` whenever Leaflet OSM tiles emit `tileerror`.
