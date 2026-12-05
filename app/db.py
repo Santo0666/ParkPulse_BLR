@@ -28,6 +28,34 @@ def load_zones_data() -> dict[str, Any]:
         return json.load(f)
 
 
+def get_slot_metadata_map() -> dict[str, dict[str, Any]]:
+    """Build a slot_id -> {size_class, partner_shop} lookup from data/blr_zones.json."""
+    data = load_zones_data()
+    meta: dict[str, dict[str, Any]] = {}
+    for zone in data.get("zones", []):
+        for slot in zone.get("slots", []):
+            default_size = "2W" if slot.get("vehicle_class") == "2W" else "compact_4w"
+            meta[slot["slot_id"]] = {
+                "size_class": slot.get("size_class", default_size),
+                "partner_shop": slot.get("partner_shop"),
+            }
+    return meta
+
+
+def enrich_slots_with_metadata(slots: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Merge size_class and partner_shop from blr_zones.json into slot dicts."""
+    meta_map = get_slot_metadata_map()
+    enriched: list[dict[str, Any]] = []
+    for slot in slots:
+        item = dict(slot)
+        meta = meta_map.get(item["slot_id"], {})
+        default_size = "2W" if item.get("vehicle_class") == "2W" else "compact_4w"
+        item["size_class"] = meta.get("size_class", default_size)
+        item["partner_shop"] = meta.get("partner_shop")
+        enriched.append(item)
+    return enriched
+
+
 def now_ist_iso() -> str:
     """Return the current IST timestamp in ISO-8601 format."""
     return datetime.now(IST).isoformat(timespec="seconds")
@@ -81,6 +109,20 @@ def init_db(db_path: Path | str | None = None) -> None:
                 cutoff_at       TEXT NOT NULL,
                 rule_summary    TEXT NOT NULL,
                 is_active       INTEGER NOT NULL DEFAULT 1
+            );
+
+            CREATE TABLE IF NOT EXISTS user_profiles (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                email       TEXT UNIQUE NOT NULL,
+                phone       TEXT NOT NULL,
+                created_at  TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS user_vehicles (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                profile_id   INTEGER NOT NULL REFERENCES user_profiles(id) ON DELETE CASCADE,
+                label        TEXT NOT NULL,
+                vehicle_type TEXT NOT NULL CHECK (vehicle_type IN ('bike', 'sports_bike', 'compact_car', 'suv'))
             );
             """
         )

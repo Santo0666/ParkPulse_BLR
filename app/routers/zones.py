@@ -6,7 +6,7 @@ from typing import Any, Awaitable, Callable, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.db import get_db, load_zones_data, now_ist_iso
+from app.db import enrich_slots_with_metadata, get_db, load_zones_data, now_ist_iso
 from app.schemas import (
     HealthResponse,
     MetricsResponse,
@@ -16,20 +16,29 @@ from app.schemas import (
     ZoneSummary,
 )
 from app.services.metrics import compute_metrics
+from app.services.ws_manager import ws_manager
 
 router = APIRouter(prefix="/api", tags=["zones"])
 
 WsBroadcastHook = Callable[[str, list[dict[str, Any]], dict[str, Any]], Awaitable[None]]
 
 
-async def _noop_ws_broadcast(
+async def _default_ws_broadcast(
     zone_id: str, slots: list[dict[str, Any]], metrics: dict[str, Any]
 ) -> None:
-    """No-op placeholder until Member 2 wires WebSocketManager in Prompt 2."""
-    return None
+    """Broadcast live slot updates and metrics to connected /ws/slots clients."""
+    await ws_manager.broadcast_json(
+        {
+            "type": "slot_update",
+            "zone_id": zone_id,
+            "slots": slots,
+            "metrics": metrics,
+            "timestamp": now_ist_iso(),
+        }
+    )
 
 
-ws_broadcast_hook: WsBroadcastHook = _noop_ws_broadcast
+ws_broadcast_hook: WsBroadcastHook = _default_ws_broadcast
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -81,7 +90,8 @@ def list_slots(zone_id: Optional[str] = Query(default=None)) -> list[SlotStateRe
             rows = conn.execute(
                 "SELECT * FROM slot_states ORDER BY zone_id, slot_id"
             ).fetchall()
-        return [SlotStateResponse(**dict(r)) for r in rows]
+        enriched = enrich_slots_with_metadata([dict(r) for r in rows])
+        return [SlotStateResponse(**item) for item in enriched]
     finally:
         conn.close()
 
@@ -160,7 +170,7 @@ async def update_slots(payload: SlotBatchUpdateRequest) -> SlotUpdateResponse:
             "SELECT * FROM slot_states WHERE zone_id = ? ORDER BY slot_id",
             (payload.zone_id,),
         ).fetchall()
-        slots_dicts = [dict(r) for r in updated_rows]
+        slots_dicts = enrich_slots_with_metadata([dict(r) for r in updated_rows])
         metrics_dict = compute_metrics(conn, zone_id=payload.zone_id)
     finally:
         conn.close()
