@@ -8,3 +8,5 @@ vision/sample_videos/*.mp4
 .env
 docs/PARKPULSE_BLR_Website_Dev_Prompt.md
 docs/PARKPULSE_BLR_8_Prompt_Antigravity_Plan.md
+docs/parkpulse_blr_8_prompt_relay_plan.md
+docs/parkpulse_blr_master_dev_prompt.md
