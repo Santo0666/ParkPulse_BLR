@@ -218,3 +218,22 @@ Server runs at `http://127.0.0.1:8000` (Swagger docs at `/docs`).
 ### Handoff Notes for Prompt 7 (`m3-p2-tabletop-offline`)
 - `#map-mode-slot`, `#parking-map`, `#map-fallback`, and `parkpulse:tile-error` remain untouched and ready for the Offline Schematic Mode toggle.
 - `window.ParkPulseApp` now exposes `getState`, `setZone`, `setSide`, `setVehicleType`, `refreshSearch`, `refreshMetrics`, `refreshCompliance`, `renderSlotsOnMap`, `renderSlotPills`, and `setSimClock`.
+
+---
+
+## Prompt 7 — Member 3 (`m3-p2-tabletop-offline`) — COMPLETED
+
+### Files Updated
+- `vision/detector.py` — Added `--tabletop-mode` and `--mirror` flags. Tabletop mode expands COCO detection to desk objects (`{39: "bottle", 41: "cup", 64: "mouse", 65: "remote", 67: "cell phone", 73: "book"}` + vehicles, `conf >= 0.25` default), defaults reported sample interval to `1.5s` while running rapid webcam cycles (`~0.2s`) so 3-frame `SlotStabilityBuffer` flips complete in under 2 seconds, and renders the `PARKPULSE LIVE WEBCAM PROOF | 0 FRAMES STORED | <FPS>` HUD.
+- `app/static/js/map.js` — Added the **"Offline Schematic Mode"** toggle button (`#offline-schematic-toggle`) in `#map-mode-slot`, automatic fallback after `3+` Leaflet `tileerror` events (reset on `tileload` or manual return to Live Map), and a full DOM/SVG **Offline Bengaluru Street Schematic** inside `#map-fallback` displaying road name, Left/Right curbs, Partner Shop labels, active search radius badge + SVG ring (`50m`/`100m`/`+50m`), 6 live WebSocket-synced bay buttons, and an interactive slot detail card dispatching `parkpulse:popup-created` for **"I Parked Here — Start Compliance Timer"**.
+- `app/static/index.html` & `app/static/css/styles.css` — Wired `.map-mode-slot` and added offline schematic layout/bay/SVG/detail-card styles (`1280px+` and `375px` responsive).
+
+### How to Run Tabletop Live-Webcam Proof
+```powershell
+.\.venv\Scripts\Activate.ps1
+python vision/detector.py --source 0 --tabletop-mode --mirror --show-window
+```
+
+### Handoff Notes for Prompt 8 (`m4-p2-tests-pitch-kit`)
+- `window.ParkPulseApp` also exposes `setOfflineSchematicMode(enabled, options)` and `isOfflineSchematicMode()`.
+- All Wave 1 & Wave 2 features are complete and ready for `pytest` suite & pitch documentation.

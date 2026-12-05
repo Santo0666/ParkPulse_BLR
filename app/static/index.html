@@ -128,7 +128,7 @@
             <h2 class="panel-title">Live Bengaluru Parking Map</h2>
             <p class="panel-subtitle">Vehicle-fit filter + progressive Haversine radius search</p>
           </div>
-          <div id="map-mode-slot" class="extension-slot"></div>
+          <div id="map-mode-slot" class="extension-slot map-mode-slot"></div>
           <div class="map-legend" aria-label="Map slot color legend">
             <span class="legend-item"><span class="legend-swatch swatch-emerald"></span>Free &amp; Fits</span>
             <span class="legend-item"><span class="legend-swatch swatch-red"></span>Occupied</span>
@@ -140,9 +140,9 @@
         <div class="panel-body">
           <div class="map-wrapper">
             <div id="parking-map" class="parking-map" aria-label="Interactive Bengaluru curbside parking map"></div>
-            <div id="map-fallback" class="map-fallback" hidden>
-              <strong>Map Library Unavailable Offline</strong>
-              <span id="map-fallback-text">Slot status pills and BTP compliance remain live via WebSocket.</span>
+            <div id="map-fallback" class="map-fallback" aria-label="Offline Bengaluru street schematic map" hidden>
+              <strong>Offline Bengaluru Street Schematic</strong>
+              <span id="map-fallback-text">Loading street schematic...</span>
             </div>
           </div>
 

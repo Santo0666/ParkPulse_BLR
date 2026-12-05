@@ -40,6 +40,17 @@ VEHICLE_CLASSES: dict[int, str] = {
     7: "truck",
 }
 
+# Expanded COCO classes for live stage tabletop webcam proof
+TABLETOP_CLASSES: dict[int, str] = {
+    **VEHICLE_CLASSES,
+    39: "bottle",
+    41: "cup",
+    64: "mouse",
+    65: "remote",
+    67: "cell phone",
+    73: "book",
+}
+
 DEFAULT_MODEL_PATH = PROJECT_ROOT / "yolov8n.pt"
 
 
@@ -74,6 +85,8 @@ def _draw_annotations(
     slot_states: dict[str, dict[str, object]],
     detections: list[tuple[list[float], str, float]],
     sample_interval: float,
+    tabletop_mode: bool = False,
+    fps: float = 0.0,
 ) -> np.ndarray:
     """Draw translucent FREE/OCCUPIED slot polygons, boxes, and privacy HUD in RAM."""
     annotated = frame.copy()
@@ -130,9 +143,16 @@ def _draw_annotations(
     # Top Edge Privacy HUD bar
     hud_h = max(28, int(round(h * 0.08)))
     cv2.rectangle(annotated, (0, 0), (w, hud_h), (42, 23, 15), -1)
-    interval_str = _format_interval_label(sample_interval)
-    hud_text = f"PARKPULSE EDGE | {interval_str} SAMPLE | 0 FRAMES STORED"
-    font_scale = max(0.42, min(0.65, w / 1100.0))
+    if tabletop_mode:
+        fps_display = f"{fps:.1f} FPS" if fps > 0 else "LIVE FPS"
+        hud_text = f"PARKPULSE LIVE WEBCAM PROOF | 0 FRAMES STORED | {fps_display}"
+    else:
+        interval_str = _format_interval_label(sample_interval)
+        hud_text = f"PARKPULSE EDGE | {interval_str} SAMPLE | 0 FRAMES STORED"
+    font_scale = max(0.38, min(0.62, w / 1200.0))
+    (text_w, _), _ = cv2.getTextSize(hud_text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, 2)
+    if text_w > w - 20 and text_w > 0:
+        font_scale = max(0.32, font_scale * float(w - 24) / float(text_w))
     cv2.putText(
         annotated,
         hud_text,
@@ -201,6 +221,8 @@ def run_detector(
     model_path: Path,
     conf_threshold: float,
     max_samples: int = 0,
+    tabletop_mode: bool = False,
+    mirror: bool = False,
 ) -> None:
     """Run the zero-storage YOLOv8-nano edge detection loop purely in RAM."""
     os.environ.setdefault("YOLO_VERBOSE", "False")
@@ -230,12 +252,16 @@ def run_detector(
     stability = SlotStabilityBuffer(
         required_streak=3, default_status="free", initial_states=initial_states
     )
-    target_classes = sorted(VEHICLE_CLASSES.keys())
+    active_classes = TABLETOP_CLASSES if tabletop_mode else VEHICLE_CLASSES
+    target_classes = sorted(active_classes.keys())
     sample_count = 0
+    smoothed_fps = 0.0
+    prev_tick = time.monotonic()
 
+    mode_label = "TABLETOP PROOF" if tabletop_mode else "EDGE CCTV"
     print(
-        f"[detector] Streaming zone={zone_id} | sample_interval={sample_interval}s | "
-        f"iou_threshold={iou_threshold} | api={api_base}"
+        f"[detector] Streaming ({mode_label}) zone={zone_id} | sample_interval={sample_interval}s | "
+        f"conf>={conf_threshold} | iou_threshold={iou_threshold} | mirror={mirror} | api={api_base}"
     )
 
     try:
@@ -248,6 +274,9 @@ def run_detector(
                     if not _sleep_responsive(0.5, show_window):
                         break
                     continue
+
+                if mirror:
+                    frame = cv2.flip(frame, 1)
 
                 polygons_px = {
                     slot_id: denormalize_polygon(pts, frame.shape)
@@ -272,14 +301,13 @@ def run_detector(
                         for xyxy, cls_id, conf_val in zip(xyxy_arr, cls_arr, conf_arr):
                             if float(conf_val) < conf_threshold:
                                 continue
-                            label = VEHICLE_CLASSES.get(int(cls_id))
+                            label = active_classes.get(int(cls_id))
                             if label is None:
                                 continue
                             detections.append(([float(v) for v in xyxy], label, float(conf_val)))
 
                 slot_states: dict[str, dict[str, object]] = {}
                 changed_slots: list[dict[str, object]] = []
-                all_slots_payload: list[dict[str, object]] = []
 
                 for slot_id, poly_px in polygons_px.items():
                     best_ratio = 0.0
@@ -308,9 +336,13 @@ def run_detector(
                         "vehicle_type": best_vehicle if confirmed_status == "occupied" else None,
                     }
                     slot_states[slot_id] = slot_item
-                    all_slots_payload.append(slot_item)
                     if did_flip:
                         changed_slots.append(slot_item)
+
+                now_tick = time.monotonic()
+                inst_fps = 1.0 / max(1e-3, now_tick - prev_tick)
+                prev_tick = now_tick
+                smoothed_fps = inst_fps if smoothed_fps <= 0.0 else (0.7 * smoothed_fps + 0.3 * inst_fps)
 
                 annotated = _draw_annotations(
                     frame=frame,
@@ -318,6 +350,8 @@ def run_detector(
                     slot_states=slot_states,
                     detections=detections,
                     sample_interval=sample_interval,
+                    tabletop_mode=tabletop_mode,
+                    fps=smoothed_fps,
                 )
 
                 jpeg_bytes = _encode_jpeg_ram(annotated, quality=70)
@@ -331,12 +365,11 @@ def run_detector(
                 except httpx.HTTPError as exc:
                     print(f"[detector] /api/vision/frame push skipped: {exc}")
 
-                payload_to_push = changed_slots
-                if payload_to_push:
+                if changed_slots:
                     try:
                         resp = client.post(
                             f"{api_base}/api/slots/update",
-                            json={"zone_id": zone_id, "slots": payload_to_push},
+                            json={"zone_id": zone_id, "slots": changed_slots},
                         )
                         if resp.status_code == 200:
                             summary = ", ".join(
@@ -350,7 +383,12 @@ def run_detector(
                         print(f"[detector] /api/slots/update push skipped: {exc}")
 
                 if show_window:
-                    cv2.imshow("ParkPulse BLR - Edge Detector (RAM-Only)", annotated)
+                    window_title = (
+                        "ParkPulse BLR - Live Webcam Proof (RAM-Only)"
+                        if tabletop_mode
+                        else "ParkPulse BLR - Edge Detector (RAM-Only)"
+                    )
+                    cv2.imshow(window_title, annotated)
                     if (cv2.waitKey(1) & 0xFF) in (ord("q"), 27):
                         break
 
@@ -359,11 +397,13 @@ def run_detector(
                     break
 
                 elapsed = time.monotonic() - loop_start
-                remaining = max(0.0, sample_interval - elapsed)
+                # In tabletop mode, run fast webcam cycles (~0.2s) so 3-frame flips occur in <2s
+                cadence = min(0.2, sample_interval) if tabletop_mode else sample_interval
+                remaining = max(0.0, cadence - elapsed)
                 if not _sleep_responsive(remaining, show_window):
                     break
 
-                if not is_camera:
+                if not is_camera and not tabletop_mode:
                     _advance_video_frames(cap, sample_interval)
     finally:
         cap.release()
@@ -394,13 +434,23 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--sample-interval",
         type=float,
-        default=15.0,
-        help="Sampling interval in seconds (default: 15.0 for shopkeeper production mode).",
+        default=None,
+        help="Sampling interval in seconds (default: 15.0 prod, 2.0 --demo, 1.5 --tabletop-mode).",
     )
     parser.add_argument(
         "--demo",
         action="store_true",
         help="Enable live stage demo mode (sets sample interval to 2.0 seconds).",
+    )
+    parser.add_argument(
+        "--tabletop-mode",
+        action="store_true",
+        help="Enable live webcam tabletop proof mode (desk objects + vehicles, conf>=0.25, 1.5s default).",
+    )
+    parser.add_argument(
+        "--mirror",
+        action="store_true",
+        help="Horizontally mirror camera frames (useful for front-facing webcams).",
     )
     parser.add_argument(
         "--iou-threshold",
@@ -426,8 +476,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--conf",
         type=float,
-        default=0.30,
-        help="Minimum YOLO detection confidence (default: 0.30).",
+        default=None,
+        help="Minimum YOLO detection confidence (default: 0.30 standard, 0.25 --tabletop-mode).",
     )
     parser.add_argument(
         "--max-samples",
@@ -441,9 +491,23 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = build_arg_parser()
     args = parser.parse_args()
-    effective_interval = 2.0 if args.demo else float(args.sample_interval)
+    if args.sample_interval is not None:
+        effective_interval = float(args.sample_interval)
+    elif args.tabletop_mode:
+        effective_interval = 1.5
+    elif args.demo:
+        effective_interval = 2.0
+    else:
+        effective_interval = 15.0
+
     if effective_interval <= 0:
         raise ValueError("--sample-interval must be > 0")
+
+    effective_conf = (
+        float(args.conf)
+        if args.conf is not None
+        else (0.25 if args.tabletop_mode else 0.30)
+    )
 
     run_detector(
         source=args.source,
@@ -454,8 +518,10 @@ def main() -> None:
         show_window=bool(args.show_window),
         polygons_path=Path(args.polygons),
         model_path=Path(args.model),
-        conf_threshold=float(args.conf),
+        conf_threshold=effective_conf,
         max_samples=int(args.max_samples),
+        tabletop_mode=bool(args.tabletop_mode),
+        mirror=bool(args.mirror),
     )
 
 
