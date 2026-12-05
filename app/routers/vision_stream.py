@@ -16,6 +16,9 @@ from app.schemas import VisionFrameUploadResponse, VisionStatusResponse
 
 router = APIRouter(prefix="/api/vision", tags=["vision"])
 
+MAX_FRAME_BYTES = 512 * 1024  # 512 KB strict RAM guard
+JPEG_MAGIC_BYTES = b"\xff\xd8\xff"
+
 latest_frame: Optional[bytes] = None
 last_frame_at: Optional[str] = None
 sample_interval_sec: float = float(os.getenv("PARKPULSE_SAMPLE_INTERVAL", "15.0"))
@@ -63,9 +66,30 @@ async def upload_vision_frame(
 ) -> VisionFrameUploadResponse:
     """Accept raw JPEG bytes into a single overwriting RAM buffer (zero disk writes)."""
     global latest_frame, last_frame_at, sample_interval_sec
+    content_length = request.headers.get("content-length")
+    if content_length is not None:
+        try:
+            if int(content_length) > MAX_FRAME_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Frame payload exceeds 512 KB limit",
+                )
+        except ValueError:
+            pass
+
     body = await request.body()
     if not body:
         raise HTTPException(status_code=400, detail="Empty frame payload")
+    if len(body) > MAX_FRAME_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="Frame payload exceeds 512 KB limit",
+        )
+    if len(body) < 3 or not body.startswith(JPEG_MAGIC_BYTES):
+        raise HTTPException(
+            status_code=415,
+            detail="Unsupported media type: valid JPEG magic bytes required",
+        )
 
     latest_frame = bytes(body)
     last_frame_at = now_ist_iso()

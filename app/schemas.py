@@ -213,3 +213,29 @@ class VisionStatusResponse(StrictModel):
     dvr_archive_access: bool
     has_live_frame: bool
     last_frame_at: Optional[str] = None
+
+
+class SlotEventResponse(StrictModel):
+    id: int
+    slot_id: str
+    zone_id: str
+    old_status: str
+    new_status: str
+    confidence: float
+    occurred_at: str
+
+
+class ZoneOccupancyBreakdown(StrictModel):
+    zone_id: str
+    zone_name: str
+    total_slots: int
+    free_slots: int
+    occupied_slots: int
+    occupancy_pct: float
+    flips_today: int
+
+
+class AnalyticsResponse(StrictModel):
+    zone_id: Optional[str] = None
+    recent_events: list[SlotEventResponse]
+    zone_breakdown: list[ZoneOccupancyBreakdown]

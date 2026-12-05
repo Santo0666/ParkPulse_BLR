@@ -8,11 +8,14 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.db import enrich_slots_with_metadata, get_db, load_zones_data, now_ist_iso
 from app.schemas import (
+    AnalyticsResponse,
     HealthResponse,
     MetricsResponse,
     SlotBatchUpdateRequest,
+    SlotEventResponse,
     SlotStateResponse,
     SlotUpdateResponse,
+    ZoneOccupancyBreakdown,
     ZoneSummary,
 )
 from app.services.metrics import compute_metrics
@@ -103,6 +106,65 @@ def get_metrics(zone_id: Optional[str] = Query(default=None)) -> MetricsResponse
     try:
         data = compute_metrics(conn, zone_id=zone_id)
         return MetricsResponse(**data)
+    finally:
+        conn.close()
+
+
+@router.get("/analytics", response_model=AnalyticsResponse)
+def get_analytics(zone_id: Optional[str] = Query(default=None)) -> AnalyticsResponse:
+    """Return the 15 most recent slot flip events and per-zone occupancy breakdown."""
+    zones_data = load_zones_data().get("zones", [])
+    if zone_id is not None and not any(z["zone_id"] == zone_id for z in zones_data):
+        raise HTTPException(status_code=404, detail=f"Unknown zone_id '{zone_id}'")
+
+    conn = get_db()
+    try:
+        if zone_id:
+            event_rows = conn.execute(
+                """
+                SELECT id, slot_id, zone_id, old_status, new_status, confidence, occurred_at
+                FROM slot_events
+                WHERE zone_id = ?
+                ORDER BY id DESC
+                LIMIT 15
+                """,
+                (zone_id,),
+            ).fetchall()
+        else:
+            event_rows = conn.execute(
+                """
+                SELECT id, slot_id, zone_id, old_status, new_status, confidence, occurred_at
+                FROM slot_events
+                ORDER BY id DESC
+                LIMIT 15
+                """
+            ).fetchall()
+
+        target_zones = (
+            [z for z in zones_data if z["zone_id"] == zone_id]
+            if zone_id
+            else zones_data
+        )
+        breakdown = []
+        for z in target_zones:
+            zm = compute_metrics(conn, zone_id=z["zone_id"])
+            breakdown.append(
+                ZoneOccupancyBreakdown(
+                    zone_id=z["zone_id"],
+                    zone_name=z["name"],
+                    total_slots=zm["total_slots"],
+                    free_slots=zm["free_slots"],
+                    occupied_slots=zm["occupied_slots"],
+                    occupancy_pct=zm["occupancy_pct"],
+                    flips_today=zm["flips_today"],
+                )
+            )
+
+        return AnalyticsResponse(
+            zone_id=zone_id,
+            recent_events=[SlotEventResponse(**dict(r)) for r in event_rows],
+            zone_breakdown=breakdown,
+        )
     finally:
         conn.close()
 
