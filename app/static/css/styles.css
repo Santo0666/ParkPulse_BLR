@@ -606,14 +606,14 @@ a:focus-visible {
 .map-fallback {
   width: 100%;
   height: 100%;
-  padding: 1rem;
+  padding: 0.75rem;
   background: var(--navy);
   color: #F8FAFC;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
+  justify-content: flex-start;
+  align-items: stretch;
+  overflow-y: auto;
   gap: 0.5rem;
 }
 
@@ -1762,5 +1762,266 @@ a:focus-visible {
 @media (max-width: 639px) {
   .privacy-trust-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* =====================================================================
+ * WAVE 2 (PROMPT 7): OFFLINE BENGALURU STREET SCHEMATIC FALLBACK
+ * ===================================================================== */
+.map-mode-slot {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.map-mode-btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--gray-soft);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 0.34rem 0.7rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.map-mode-btn:hover {
+  background: #E2E8F0;
+}
+
+.map-mode-btn.is-active {
+  background: var(--navy);
+  color: #FFFFFF;
+  border-color: var(--blue);
+}
+
+.map-mode-auto-tag {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--amber-dark);
+}
+
+.schematic-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.schematic-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.schematic-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.schematic-road-title {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.schematic-road-sub {
+  font-size: 0.72rem;
+  color: #94A3B8;
+}
+
+.schematic-radius-badge {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.28);
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  color: #DBEAFE;
+  white-space: nowrap;
+}
+
+.schematic-curb-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.schematic-curb-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #94A3B8;
+}
+
+.schematic-curb-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.schematic-slot-btn {
+  appearance: none;
+  text-align: left;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid transparent;
+  padding: 0.36rem 0.48rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.schematic-slot-btn:hover {
+  transform: translateY(-1px);
+}
+
+.schematic-slot-btn--free {
+  background: #ECFDF5;
+  border-color: #10B981;
+  color: #064E3B;
+}
+
+.schematic-slot-btn--occupied {
+  background: #FEF2F2;
+  border-color: #EF4444;
+  color: #7F1D1D;
+}
+
+.schematic-slot-btn--incompatible {
+  background: #F1F5F9;
+  border-color: #64748B;
+  color: #334155;
+  opacity: 0.84;
+}
+
+.schematic-slot-btn.is-matched {
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.75);
+}
+
+.schematic-slot-btn.is-selected {
+  box-shadow: 0 0 0 2px #F59E0B;
+}
+
+.schematic-slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+}
+
+.schematic-slot-id {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.schematic-slot-size {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.06rem 0.3rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(15, 23, 42, 0.15);
+  color: var(--ink);
+}
+
+.schematic-slot-status {
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.schematic-slot-shop {
+  font-size: 0.67rem;
+  font-weight: 600;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.schematic-stage {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--slate-700);
+}
+
+.schematic-svg {
+  display: block;
+  width: 100%;
+  height: 92px;
+}
+
+.schematic-detail-card {
+  background: #FFFFFF;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.schematic-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.schematic-detail-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.schematic-detail-id {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+.schematic-detail-meta {
+  font-size: 0.74rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.schematic-detail-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.schematic-hint {
+  font-size: 0.72rem;
+  color: #CBD5E1;
+  text-align: center;
+  padding: 0.25rem 0;
+}
+
+@media (max-width: 639px) {
+  .schematic-curb-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
