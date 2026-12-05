@@ -237,3 +237,22 @@ python vision/detector.py --source 0 --tabletop-mode --mirror --show-window
 ### Handoff Notes for Prompt 8 (`m4-p2-tests-pitch-kit`)
 - `window.ParkPulseApp` also exposes `setOfflineSchematicMode(enabled, options)` and `isOfflineSchematicMode()`.
 - All Wave 1 & Wave 2 features are complete and ready for `pytest` suite & pitch documentation.
+
+---
+
+## Prompt 8 — Member 4 (`m4-p2-tests-pitch-kit`) — COMPLETED · FINALS READY
+
+> **STATUS: FINALS READY** — HackBites 4.0 Finals build complete, tested (`pytest -v` 100% passing), and documented with judge-ready Demo Script & 4-Member Viva Q&A Guide.
+
+### Files Created / Updated
+- `tests/test_api.py` — Automated `FastAPI TestClient` suite against isolated temporary SQLite WAL DB covering `/api/health` (3 zones, 18 slots + privacy/security headers), vehicle-fit progressive radius expansion (`suv` skipping `2W`/`compact_4w`, `50m -> 100m -> 150m` auto-expansion), optional multi-vehicle garage upsert/fetch, BTP odd/even parity (`2026-12-05` vs `2026-12-06`) & peak cutoffs (`17:50` caution vs `18:05` no parking), `POST /api/slots/update` -> `/api/metrics` + `/api/analytics` + full park/leave session lifecycle, RAM-only `POST /api/vision/frame` privacy guarantees (`0` disk files written, `415` on invalid JPEG magic bytes, `413` > 512 KB), `404` on unknown `zone_id`, `422` on extra fields, and `WS /ws/slots` initial snapshot.
+- `tests/test_vision.py` — Unit tests for `compute_slot_overlap`, normalized polygon loading & `denormalize_polygon`, and `SlotStabilityBuffer(required_streak=3)` 3-frame debouncing.
+- `README.md` — Complete 3-step quickstart, 100% free & offline-safe tech stack table, `pytest -v` verification command, DPDP privacy contract, and API/WS reference.
+- `docs/DEMO_SCRIPT.md` — Timed 5-minute Stage A & 7-minute Stage B live pitch walkthrough with exact speaker handoffs, UI click sequence, and offline/no-webcam fallback plan.
+- `docs/VIVA_QA.md` — 18 tough judge Q&A pairs with sharp 2-sentence answers plus a 4-member "Who Explains What" file ownership cheat-sheet.
+- `docs/PROGRESS.md` — Final audit complete and marked **FINALS READY**.
+
+### Final Verification Summary
+- `pytest -v` passes 100% (12/12 tests passing in `tests/test_api.py` and `tests/test_vision.py`).
+- Live dashboard verified with 0 console errors and clean responsive stacking across `1280px` desktop and `375px` mobile viewports.
+
