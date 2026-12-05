@@ -1,0 +1,214 @@
+{
+  "zones": [
+    {
+      "zone_id": "indiranagar-12th-main",
+      "name": "Indiranagar 12th Main Road",
+      "area": "Indiranagar, Bengaluru",
+      "center": [12.9718, 77.6412],
+      "btp_rule": {
+        "rule_type": "odd_even_and_cutoff",
+        "legal_start": "08:00",
+        "legal_end": "18:00",
+        "odd_day_side": "left",
+        "even_day_side": "right",
+        "description": "Odd dates: Left side legal (08:00-18:00 IST). Even dates: Right side legal (08:00-18:00 IST). No parking after 18:00 IST (High Tow Risk)."
+      },
+      "slots": [
+        {
+          "slot_id": "IND12-S1",
+          "side": "left",
+          "lat": 12.97195,
+          "lng": 77.64105,
+          "vehicle_class": "4W",
+          "initial_status": "free",
+          "initial_vehicle_type": null
+        },
+        {
+          "slot_id": "IND12-S2",
+          "side": "left",
+          "lat": 12.97185,
+          "lng": 77.64105,
+          "vehicle_class": "4W",
+          "initial_status": "occupied",
+          "initial_vehicle_type": "car"
+        },
+        {
+          "slot_id": "IND12-S3",
+          "side": "left",
+          "lat": 12.97175,
+          "lng": 77.64105,
+          "vehicle_class": "2W",
+          "initial_status": "free",
+          "initial_vehicle_type": null
+        },
+        {
+          "slot_id": "IND12-S4",
+          "side": "right",
+          "lat": 12.97195,
+          "lng": 77.64135,
+          "vehicle_class": "4W",
+          "initial_status": "occupied",
+          "initial_vehicle_type": "car"
+        },
+        {
+          "slot_id": "IND12-S5",
+          "side": "right",
+          "lat": 12.97185,
+          "lng": 77.64135,
+          "vehicle_class": "2W",
+          "initial_status": "free",
+          "initial_vehicle_type": null
+        },
+        {
+          "slot_id": "IND12-S6",
+          "side": "right",
+          "lat": 12.97175,
+          "lng": 77.64135,
+          "vehicle_class": "4W",
+          "initial_status": "occupied",
+          "initial_vehicle_type": "car"
+        }
+      ]
+    },
+    {
+      "zone_id": "indiranagar-100ft",
+      "name": "Indiranagar 100ft Road Service Lane",
+      "area": "Indiranagar, Bengaluru",
+      "center": [12.9784, 77.6408],
+      "btp_rule": {
+        "rule_type": "peak_ban",
+        "legal_start": "08:00",
+        "legal_end": "17:00",
+        "peak_ban_start": "17:00",
+        "peak_ban_end": "21:00",
+        "description": "Both sides legal 08:00-17:00 IST. Peak-hour No-Parking ban 17:00-21:00 IST."
+      },
+      "slots": [
+        {
+          "slot_id": "IND100-S1",
+          "side": "left",
+          "lat": 12.97855,
+          "lng": 77.64065,
+          "vehicle_class": "4W",
+          "initial_status": "occupied",
+          "initial_vehicle_type": "car"
+        },
+        {
+          "slot_id": "IND100-S2",
+          "side": "left",
+          "lat": 12.97845,
+          "lng": 77.64065,
+          "vehicle_class": "4W",
+          "initial_status": "free",
+          "initial_vehicle_type": null
+        },
+        {
+          "slot_id": "IND100-S3",
+          "side": "left",
+          "lat": 12.97835,
+          "lng": 77.64065,
+          "vehicle_class": "2W",
+          "initial_status": "occupied",
+          "initial_vehicle_type": "motorcycle"
+        },
+        {
+          "slot_id": "IND100-S4",
+          "side": "right",
+          "lat": 12.97855,
+          "lng": 77.64095,
+          "vehicle_class": "4W",
+          "initial_status": "free",
+          "initial_vehicle_type": null
+        },
+        {
+          "slot_id": "IND100-S5",
+          "side": "right",
+          "lat": 12.97845,
+          "lng": 77.64095,
+          "vehicle_class": "2W",
+          "initial_status": "free",
+          "initial_vehicle_type": null
+        },
+        {
+          "slot_id": "IND100-S6",
+          "side": "right",
+          "lat": 12.97835,
+          "lng": 77.64095,
+          "vehicle_class": "4W",
+          "initial_status": "occupied",
+          "initial_vehicle_type": "car"
+        }
+      ]
+    },
+    {
+      "zone_id": "koramangala-80ft",
+      "name": "Koramangala 80ft Road",
+      "area": "Koramangala, Bengaluru",
+      "center": [12.9352, 77.6245],
+      "btp_rule": {
+        "rule_type": "odd_even_and_cutoff",
+        "legal_start": "08:00",
+        "legal_end": "19:00",
+        "odd_day_side": "left",
+        "even_day_side": "right",
+        "description": "Odd dates: Left side legal (08:00-19:00 IST). Even dates: Right side legal (08:00-19:00 IST). No parking after 19:00 IST."
+      },
+      "slots": [
+        {
+          "slot_id": "KRM80-S1",
+          "side": "left",
+          "lat": 12.93535,
+          "lng": 77.62435,
+          "vehicle_class": "4W",
+          "initial_status": "free",
+          "initial_vehicle_type": null
+        },
+        {
+          "slot_id": "KRM80-S2",
+          "side": "left",
+          "lat": 12.93525,
+          "lng": 77.62435,
+          "vehicle_class": "2W",
+          "initial_status": "occupied",
+          "initial_vehicle_type": "motorcycle"
+        },
+        {
+          "slot_id": "KRM80-S3",
+          "side": "left",
+          "lat": 12.93515,
+          "lng": 77.62435,
+          "vehicle_class": "4W",
+          "initial_status": "free",
+          "initial_vehicle_type": null
+        },
+        {
+          "slot_id": "KRM80-S4",
+          "side": "right",
+          "lat": 12.93535,
+          "lng": 77.62465,
+          "vehicle_class": "4W",
+          "initial_status": "occupied",
+          "initial_vehicle_type": "car"
+        },
+        {
+          "slot_id": "KRM80-S5",
+          "side": "right",
+          "lat": 12.93525,
+          "lng": 77.62465,
+          "vehicle_class": "4W",
+          "initial_status": "free",
+          "initial_vehicle_type": null
+        },
+        {
+          "slot_id": "KRM80-S6",
+          "side": "right",
+          "lat": 12.93515,
+          "lng": 77.62465,
+          "vehicle_class": "2W",
+          "initial_status": "occupied",
+          "initial_vehicle_type": "motorcycle"
+        }
+      ]
+    }
+  ]
+}
