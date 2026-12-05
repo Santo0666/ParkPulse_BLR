@@ -91,3 +91,53 @@ Server runs at `http://127.0.0.1:8000` (Swagger docs at `/docs`).
    - Use `/api/users/profile` for the optional "My Garage" modal and `/api/compliance/*` for BTP alerts & "I Parked Here" / "I Left" timer.
 2. **Computer Vision Edge (Member 4)**:
    - Push slot flips to `POST /api/slots/update` and resized JPEG bytes (`width=640`) to `POST /api/vision/frame`.
+
+---
+
+## Prompt 3 — Member 3 (`m3-p1-vision-engine`) — COMPLETED
+
+### Files Created
+- `vision/__init__.py` — Package exports for `compute_slot_overlap`, `SlotStabilityBuffer`, `denormalize_polygon`, and `load_slot_polygons`.
+- `vision/overlap.py` — Pure NumPy/OpenCV mask overlap (`compute_slot_overlap(box_xyxy, polygon_px, frame_shape)` using `cv2.fillPoly` + `cv2.bitwise_and`, zero `shapely`), normalized polygon helpers, and `SlotStabilityBuffer(required_streak=3)` returning `(confirmed_status, did_flip)`.
+- `vision/slot_polygons.json` — Default normalized `[0.0–1.0]` 4-point polygons for `IND12-S1` through `IND12-S6` arranged in two rows of 3 curbside parking bays (`indiranagar-12th-main`).
+- `vision/calibrate_slots.py` — 30-second interactive 4-corner polygon calibration tool (`u` undo, `n` next/keep, `r` reset, `s` save normalized JSON, `q` quit).
+- `vision/detector.py` — Zero-storage YOLOv8-nano (`yolov8n.pt`) fixed-CCTV edge detector filtering COCO `{2: "car", 3: "motorcycle", 5: "bus", 7: "truck"}` (`conf >= 0.30`), supporting `--sample-interval 15` (production default) and `--demo` (`2.0s`), looping `.mp4` seamlessly in RAM, drawing translucent `FREE`/`OCCUPIED` polygons + top HUD (`PARKPULSE EDGE | 15s SAMPLE | 0 FRAMES STORED`), and pushing anonymous JSON to `POST /api/slots/update` + resized `width=640` JPEG (`quality=70`) to `POST /api/vision/frame`.
+- `vision/mock_streamer.py` — Zero-video synthetic Bengaluru curbside street (`640x360`) animating vehicles entering/leaving `IND12-S1`..`IND12-S6`, running `compute_slot_overlap` + `SlotStabilityBuffer(required_streak=3)`, drawing the `EDGE-ONLY | 15s SAMPLE | 0 FRAMES SAVED` HUD, and streaming live frames + slot flips to FastAPI.
+
+### How to Run Vision Pipelines
+1. **Start the FastAPI backend first** (Terminal 1):
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   uvicorn app.main:app --reload
+   ```
+2. **Option A — Zero-Video Synthetic Curbside Streamer** (Terminal 2):
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   python vision/mock_streamer.py
+   ```
+   - Streams `640x360` annotated frames to `http://127.0.0.1:8000/api/vision/feed` and flips `IND12-S1`..`IND12-S6` live in `GET /api/slots`.
+3. **Option B — YOLOv8-nano Fixed-CCTV Edge Detector**:
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   # Hackathon Stage Demo Mode (2.0s sampling):
+   python vision/detector.py --source <video.mp4_or_0> --demo --show-window
+
+   # Production Shopkeeper Mode (15.0s sampling, zero disk writes):
+   python vision/detector.py --source <video.mp4_or_0> --sample-interval 15
+   ```
+4. **Option C — 30-Second Slot Polygon Calibration**:
+   ```powershell
+   .\.venv\Scripts\Activate.ps1
+   python vision/calibrate_slots.py --source <video.mp4_or_0>
+   ```
+   - Click 4 corners per slot (`IND12-S1`..`IND12-S6`), then press `s` to save normalized coordinates to `vision/slot_polygons.json`.
+
+### Handoff Notes for Member 4 (`m4-p1-splitscreen-ui`)
+1. **Live CCTV Panel (`#cctv-feed`)**:
+   - Point `<img id="cctv-feed" src="/api/vision/feed" />` at the RAM-only MJPEG stream; run `python vision/mock_streamer.py` alongside `uvicorn` to see animated Bengaluru curbside bays flipping live.
+2. **Live Slot & Privacy Sync**:
+   - Connect `WS /ws/slots` to update the 6 slot status pills, Leaflet map markers, progressive radius circle (`GET /api/slots/search`), and KPI strip in real time as `mock_streamer.py` or `detector.py` flips slots.
+   - Poll `GET /api/vision/status` to display live `sample_interval_sec`, `disk_storage_bytes: 0`, and `dvr_archive_access: false`.
+3. **Vision Unit Tests (for Prompt 8)**:
+   - `compute_slot_overlap(box_xyxy, polygon_px, frame_shape)` returns `(overlap_ratio: float, centroid_inside: bool)`.
+   - `SlotStabilityBuffer(required_streak=3).update(slot_id, observed_status)` returns `(confirmed_status: str, did_flip: bool)`.
