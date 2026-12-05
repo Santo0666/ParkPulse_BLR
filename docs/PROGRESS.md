@@ -178,3 +178,22 @@ Server runs at `http://127.0.0.1:8000` (Swagger docs at `/docs`).
    - `#map-mode-slot` — Reserved slot in `#map-card` header for the **"Offline Schematic Mode"** toggle button.
    - `#parking-map` & `#map-fallback` — Map container and fallback container inside `.map-wrapper`.
    - `map.js` dispatches `parkpulse:tile-error` on `document` whenever Leaflet OSM tiles emit `tileerror`.
+
+
+---
+
+## Prompt 5 — Member 1 (`m1-p2-hardening-analytics`) — COMPLETED
+
+### Files Created / Updated
+- `app/schemas.py` — Added strict (`extra="forbid"`) `SlotEventResponse`, `ZoneOccupancyBreakdown`, and `AnalyticsResponse`.
+- `app/routers/zones.py` — Added `GET /api/analytics?zone_id=` returning the 15 most recent transitions from `slot_events` + per-zone occupancy breakdown.
+- `app/routers/vision_stream.py` — Hardened `POST /api/vision/frame` to enforce `<= 512 KB` (`524288` bytes -> `413`) and JPEG magic bytes (`\xff\xd8\xff` -> `415`).
+- `app/main.py` — Added global `Exception` handler (`500` JSON with zero stack traces leaked) and HTTP middleware attaching `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `X-ParkPulse-Privacy: Edge-Only-15s-Zero-Frames-Stored`.
+- `app/static/js/api.js` — Added `fetchAnalytics()`, `saveUserProfile()`, and `fetchUserProfile()`.
+- `app/static/js/garage.js` — Wired `#garage-btn` / `parkpulse:open-garage` modal (`POST /api/users/profile`, `GET /api/users/profile/{email}`), `#garage-quick-switch` top-bar dropdown triggering `ParkPulseApp.setVehicleType()` -> `GET /api/slots/search`, and the `#telemetry-slot` **Live Telemetry Log** card (latest 6 anonymous JSON flips, auto-refreshed on `parkpulse:slot-update`).
+- `app/static/index.html` & `app/static/css/styles.css` — Loaded `/js/garage.js` and added modal, quick-switch, and telemetry log styles.
+
+### Handoff Notes for Prompt 6 (`m2-p2-timer-demo-bar`)
+- All Wave 1 endpoints and UI remain intact.
+- `X-ParkPulse-Privacy: Edge-Only-15s-Zero-Frames-Stored`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY` are now present on all HTTP responses.
+- `GET /api/analytics?zone_id=` returns `{"zone_id", "recent_events": [...], "zone_breakdown": [...]}`.

@@ -111,3 +111,33 @@ export function checkCompliance({
 export function fetchVisionStatus() {
   return requestJson("/api/vision/status");
 }
+
+/**
+ * Fetch recent slot flip events and per-zone occupancy breakdown.
+ */
+export function fetchAnalytics(zoneId = null) {
+  const params = new URLSearchParams();
+  if (zoneId) {
+    params.set("zone_id", zoneId);
+  }
+  const qs = params.toString();
+  return requestJson(qs ? `/api/analytics?${qs}` : "/api/analytics");
+}
+
+/**
+ * Create or update an optional multi-vehicle user garage profile.
+ */
+export function saveUserProfile(profilePayload) {
+  return requestJson("/api/users/profile", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(profilePayload),
+  });
+}
+
+/**
+ * Fetch a saved user garage profile by email.
+ */
+export function fetchUserProfile(email) {
+  return requestJson(`/api/users/profile/${encodeURIComponent(email.trim().toLowerCase())}`);
+}

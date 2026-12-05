@@ -938,3 +938,235 @@ a:focus-visible {
     height: 310px;
   }
 }
+
+/* =====================================================================
+ * WAVE 2 (PROMPT 5): LIVE TELEMETRY LOG & OPTIONAL "MY GARAGE" MODAL
+ * ===================================================================== */
+.telemetry-zone-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.telemetry-log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.telemetry-log-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.telemetry-log-text {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.telemetry-empty {
+  font-size: 0.84rem;
+  color: var(--muted);
+  padding: 0.35rem 0;
+}
+
+.telemetry-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  letter-spacing: 0.03em;
+}
+
+.telemetry-badge--free {
+  background: var(--emerald-soft);
+  color: var(--emerald-dark);
+  border: 1px solid var(--emerald-border);
+}
+
+.telemetry-badge--occupied {
+  background: var(--red-soft);
+  color: var(--red-dark);
+  border: 1px solid var(--red-border);
+}
+
+.garage-quick-select {
+  background: var(--slate);
+  color: #F8FAFC;
+  border: 1px solid #475569;
+  border-radius: 999px;
+  padding: 0.32rem 0.7rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.garage-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 2000;
+}
+
+.garage-modal-dialog {
+  width: 100%;
+  max-width: 560px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.garage-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.garage-close-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.garage-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.garage-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.garage-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.garage-field-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.garage-email-row {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.garage-input,
+.garage-select {
+  width: 100%;
+  padding: 0.48rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  color: var(--ink);
+  background: #FFFFFF;
+}
+
+.garage-vehicles-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.garage-vehicles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.garage-vehicle-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.garage-primary-btn,
+.garage-secondary-btn,
+.garage-remove-btn {
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+}
+
+.garage-primary-btn {
+  background: var(--blue);
+  color: #FFFFFF;
+  border: 1px solid var(--blue);
+}
+
+.garage-secondary-btn {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+}
+
+.garage-remove-btn {
+  background: var(--red-soft);
+  color: var(--red-dark);
+  border: 1px solid var(--red-border);
+}
+
+.garage-remove-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.garage-status-msg {
+  min-height: 1.1rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--blue-dark);
+}
+
+.garage-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@media (max-width: 639px) {
+  .garage-contact-grid,
+  .garage-vehicle-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
